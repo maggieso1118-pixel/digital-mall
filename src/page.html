@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Mall · Garden Arcade</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eae6df;color:#25241f;font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#scene{display:block;width:100vw;height:100dvh;touch-action:none;outline:none;cursor:grab}
+#scene:active{cursor:grabbing}button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;min-height:44px}
+#ui{display:flex;align-items:center;gap:9px;position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(21px,env(safe-area-inset-bottom))}
+#ui button,#hint{background:rgba(250,249,244,.94);font-size:14px;letter-spacing:-.18px;padding:0 17px;border-radius:5px;box-shadow:0 1px 10px #271d1312}
+#ui button:hover{background:white}#ui button svg{vertical-align:-4px;margin-right:9px}
+#hint{position:fixed;right:20px;bottom:21px;line-height:44px;pointer-events:none;transition:opacity .5s}
+#load{position:fixed;inset:0;background:#eeeae3;display:grid;place-items:center;text-align:center}#load[hidden],[hidden]{display:none!important}
+#load span{font:30px Georgia}#load small{display:block;margin-top:14px;letter-spacing:.04em}
+dialog{padding:0;border:none;color:inherit;background:#f8f7f2;max-height:100dvh;max-width:100vw;margin:0;width:396px;height:100dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#261f1636}header{position:sticky;top:0;padding:14px 24px 10px;background:inherit;display:flex;justify-content:space-between;align-items:center}
+h1{font:normal 31px Georgia;letter-spacing:-1px;margin:0}#close{font-size:28px;width:44px;margin-right:-10px}
+#list,footer,#intro{margin:0 25px}#intro,footer{font-size:13px;line-height:1.55;color:#58564f;padding:4px 0 17px}
+#list button{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;border-top:1px solid #dedcd3;text-align:left;min-height:46px}
+#list button:hover{color:#8c4d24}#list button[aria-current=true]{font-weight:650}
+#list small{color:#665e53;font-size:12px}footer{padding:18px 0 30px}
+#err{margin:10px 25px;white-space:pre-wrap;overflow-wrap:anywhere}
+#perf{position:fixed;top:0;left:0;color:white;background:#222;padding:4px}
+@media(max-width:620px){#hint{bottom:80px;right:auto;left:20px;line-height:38px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><canvas tabindex="0" id="scene" aria-label="The Mall. Drag to look. Click the floor to walk or a window to approach. Use W A S D to walk and arrow keys to turn or move."></canvas>
+<div id="load"><div><span>The Mall</span><small id="status">Opening the arcade…</small></div></div>
+<div id="ui"><button id="directory" aria-haspopup="dialog"><svg viewBox="0 0 20 20" height="18" width="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 4.3 7.4 2l5.2 2.3L18 2v13.7L12.6 18l-5.2-2.3L2 18zM7.4 2v13.7m5.2-11.4V18"/></svg>Directory</button>
+<button id="act" hidden></button></div>
+<div id="hint">Drag to look &nbsp; · &nbsp; Click to walk &nbsp; · &nbsp; WASD</div>
+<dialog id="dir" aria-labelledby="title"><header><h1 id="title">Directory</h1><button id="close" aria-label="Close">×</button></header><div id="err" hidden></div><div id="intro">Jump to a storefront or the garden court.</div><div id="list"></div><footer>Drag to look around. Click or tap the floor to walk, or select a window to approach. Use WASD or the arrow keys to explore. Esc stops a walk or leaves a store.<br><br>Independent concept · Unaffiliated with Shopify and the featured brands.</footer></dialog>
+<output id="perf" hidden></output>
+<script>
+/*SOURCES*/
+</script></body></html>
