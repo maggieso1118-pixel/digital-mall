@@ -17,7 +17,21 @@ const places=[
  approach:s?[s*(id==='kith'?2.34:id==='glossier'?1.4:.6),z,s*Math.PI/2,id==='kith'?.183:.082]:[0,z+5,0,0]}));
 const doors=places.filter(p=>p.walk);
 const byId=id=>places.find(p=>p.id===id);
-const arrival=[.12,21.6,-.028,.102];
+const arcadeView=[.12,21.6,-.028,.102];
+const arrival=[0,42.9,0,.121];
+const personal=[
+ {id:'matcha',name:'Maggie’s Matcha',type:'About me',s:-1},
+ {id:'muffins',name:'Maggie’s Muffins',type:'Entrepreneurial side',s:1}
+].map(p=>({...p,story:true,x:p.s*6.35,z:32.85,angle:-p.s*.65}));
+const destinations=[...personal,...places];
+function shopPose(p,u,w,yaw=0,pitch=0){
+ let a=p.angle;
+ return [p.x+cos(a)*u+sin(a)*w,p.z-sin(a)*u+cos(a)*w,-a+yaw,pitch]
+}
+function localShop(p,x,z){
+ let a=p.angle;
+ return [(x-p.x)*cos(a)-(z-p.z)*sin(a),(x-p.x)*sin(a)+(z-p.z)*cos(a)]
+}
 const hall=6.5, depth=9, half=4.5;
 const PI=Math.PI, tau=PI*2,{sin,cos,min,max,abs,hypot,atan2,sqrt}=Math;
 const clamp=(v,a,b)=>max(a,min(v,b));

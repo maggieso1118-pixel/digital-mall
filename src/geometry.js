@@ -99,6 +99,8 @@ function sign(x,y,z,w,h,label,col='ffffff',font='600 170px Arial',spacing=0){
  if(!labels[id]){
  let n=labCount++,u=(n%4)*1024,v=2560+Math.floor(n/4)*218;
  if(n>=28){u=3072;v=(n-28)*218}
+ if(n===32){u=2048;v=768}
+ if(n>32)throw Error('Sign atlas capacity exceeded')
  let g=ctx;g.save();g.font=font;g.textBaseline='alphabetic';g.fillStyle='white';let letters=Array.from(label),width=letters.reduce((sum,c)=>sum+g.measureText(c).width,0)+spacing*(letters.length-1),m=g.measureText(label);
  g.translate(u+20,v+192);g.scale(984/width,170/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));let left=0;
  for(let ch of letters){g.fillText(ch,left,-m.actualBoundingBoxDescent);left+=g.measureText(ch).width+spacing}g.restore();

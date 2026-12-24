@@ -2,7 +2,7 @@ let camera=arrival.slice(),keys={},drag=null,route=null,ready=false,dirty=true,v
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),dialog=$('dir'),act=$('act'),hint=$('hint');
 const qs=new URLSearchParams(location.search);
 function free(x,z){
- if(abs(z)>26.48)return false;
+ if(z>26.48)return z<44.3&&abs(x)<(z<32?1.85:min(6.2,1.85+(z-32)*.67));if(z< -26.48)return false;
  if(abs(x)>6.04){
  let p=doors.find(d=>d.s*x>0&&abs(d.z-z)<3.95);
  if(!p)return false;
@@ -50,14 +50,50 @@ function nearby(){
  let [x,z,a]=camera;
  return doors.find(p=>p.s*x>hall-.08&&abs(z-p.z)<4||p.s*x>-.25&&abs(z-p.z)<3.52&&p.s*sin(a)>.61)
 }
+let flight=null;
+const tabs=['home','about','builder'];
+function finish(){
+ if(flight){camera=flight.end.slice();flight=null;dirty=true}
+ $('skip').hidden=true
+}
+function visit(p){
+ finish();stop();current=p;
+ let reading=!!p?.story;
+ document.body.classList.toggle('reading',reading);
+ $('story').hidden=!reading;
+ personal.forEach(d=>$(d.id).hidden=d!==p);
+ let active=reading?personal.indexOf(p)+1:0;
+ tabs.forEach((id,i)=>i===active?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current'));
+ if(reading){$('story').scrollTop=0;$(p.id).querySelector('h1').focus({preventScroll:true})}
+ else $('home').focus({preventScroll:true});
+ if(!ready)return;
+ act.hidden=$('arcade').hidden=true;
+ resize();
+ let end=reading?shopPose(p,0,1.42,0,.027):p?vantage(p):arrival;
+ let start=reading?shopPose(p,0,4.8,0,.068):p?[end[0]-sin(end[2])*1.2,end[1]+cos(end[2])*1.2,...end.slice(2)]:[0,40,0,.09];
+ if(reading&&camera[1]>40&&abs(camera[2])<.35)start=camera.slice();
+ if(reduced.matches||!canvas.clientHeight){jump(end);fy=focalLength(end[1]);return}
+ camera=start.slice();flight={start,end,begin:performance.now(),duration:reading?850:570};
+ $('skip').hidden=false
+}
+tabs.forEach((id,i)=>$(id).onclick=()=>visit(personal[i-1]));
+$('skip').onclick=finish;
+$('arcade').onclick=()=>{finish();jump(arcadeView);current=null};
+
 function updateAct(){
+ $('arcade').hidden=!!flight||camera[1]<39||!!current?.story;
+ if(current?.story||flight){act.hidden=true;return}
  let p=nearby(),inside=p&&p.s*camera[0]>hall-.08;
  act.hidden=!p||!!route;
  if(p&& !act.hidden){act.textContent=inside?'← Concourse':'Enter '+p.name+'  →';act.onclick=()=>inside?leave(p):enter(p)}
 }
 function hit(X,Y){
- let [x,z,a,b]=camera,[f,r,u]=basis(a,b),j=(2*X/innerWidth-1)*aspect/fy,k=(1-2*Y/innerHeight)/fy;
+ let [x,z,a,b]=camera,[f,r,u]=basis(a,b),j=(2*X/canvas.clientWidth-1)*aspect/fy,k=(1-2*(Y-canvas.offsetTop)/canvas.clientHeight)/fy;
  let [dx,dy,dz]=f.map((t,i)=>t+j*r[i]+k*u[i]),dist=dy<0?-1.59/dy:Infinity;
+ for(let d of personal){
+  let [u,w]=localShop(d,x,z),[du,dw]=localShop(d,d.x+dx,d.z+dz),q=-w/dw;
+  if(w>0&&q>0&&q<dist&&abs(u+du*q)<4.34&&1.59+dy*q<4.85)return d
+ }
  let s=Math.sign(dx),t=(s*hall-x)/dx,at=z+dz*t,p=places.find(p=>p.s===s&&abs(at-p.z)<4.37);
  if(abs(x)<hall){
  let m=(0-x)*dx+(-18.5-z)*dz,range=dx*dx+dz*dz;
@@ -80,19 +116,21 @@ function vantage(p){
 }
 function tap(x,z){
  let p=hit(x,z);if(!p)return;
- if(Array.isArray(p))go(p);else if(p.walk&&nearby()===p)enter(p);else go(vantage(p))
+ if(p.story)visit(p);else if(Array.isArray(p))go(p);else if(p.walk&&nearby()===p)enter(p);else visit(p)
 }
 function openDirectory(){
+ finish();
  stop();used();
  $('list').replaceChildren();
  function choice(name,type,pose,p){
  let el=document.createElement('button');el.textContent=name;
  let s=document.createElement('small');s.textContent=type;el.append(s);
  if(p&&((hypot(camera[0]-pose[0],camera[1]-pose[1])<.52&&abs(delta(camera[2]-pose[2]))<.54)||(p.s*camera[0]>6.45&&abs(camera[1]-p.z)<4)))el.setAttribute('aria-current','true');
- el.onclick=()=>{dialog.close();jump(pose);canvas.focus({preventScroll:true})};
+ el.onclick=()=>{dialog.close();visit(p)};
  $('list').append(el)
  }
- if(ready)choice('Concourse','Return to arrival',arrival);
+ choice('The Mall','Return to arrival',arrival);
+ for(let d of personal)choice(d.name,d.type,shopPose(d,0,1.42),d);
  for(let p of places){
  if(ready)choice(p.name,p.type,vantage(p),p);
  else{let article=document.createElement('p');article.textContent=p.name+' · '+p.desc;$('list').append(article)}
@@ -102,9 +140,9 @@ function openDirectory(){
 $('directory').onclick=openDirectory;$('close').onclick=()=>dialog.close();
 dialog.onclick=e=>{if(e.clientX>dialog.getBoundingClientRect().right)dialog.close()};
 if(matchMedia('(pointer:coarse)').matches||innerWidth<620)hint.textContent='Drag to look  ·  Tap to walk';
-canvas.onpointerdown=e=>{if(!ready||!e.isPrimary||e.button!==0)return;stop();used();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,a:camera[2],b:camera[3],moved:false}};
+canvas.onpointerdown=e=>{if(!ready||current?.story||!e.isPrimary||e.button!==0)return;finish();stop();used();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,a:camera[2],b:camera[3],moved:false}};
 canvas.onpointermove=e=>{
- if(!ready||!e.isPrimary)return;
+ if(!ready||current?.story||!e.isPrimary)return;
  if(!drag){let p=hit(e.clientX,e.clientY);canvas.style.cursor=p&&!Array.isArray(p)?'pointer':'grab';return}
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(hypot(dx,dy)>5)drag.moved=true;
@@ -113,13 +151,16 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{if(e.isPrimary&&drag&&!drag.moved)tap(e.clientX,e.clientY);drag=null};
 canvas.onpointercancel=stop;window.onblur=stop;
 window.onkeydown=e=>{
- if(!ready||dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
  let k=e.key.toLowerCase();
- if(k==='escape'){let p=nearby();if(route)stop();else if(p&&camera[0]*p.s>hall-.08)leave(p);return}
+ if(k==='escape'&&flight){finish();return}
+ if(k==='escape'&&current?.story){visit();return}
  if(k==='m'){openDirectory();return}
+ if(!ready||current?.story)return;
+ if(k==='escape'){let p=nearby();if(route)stop();else if(p&&camera[0]*p.s>hall-.08)leave(p);return}
  if(k==='enter'&&document.activeElement===canvas&&!act.hidden){act.click();return}
  if(!['w','a','s','d','arrowleft','arrowright','arrowdown','arrowup','q','e'].includes(k))return;
- e.preventDefault();route=null;keys[k]=1;used()
+ e.preventDefault();finish();route=null;keys[k]=1;used()
 };
 window.onkeyup=e=>{delete keys[e.key.toLowerCase()]};
 function tick(dt){
@@ -145,7 +186,11 @@ function tick(dt){
 let last=0,count=0,startTime=0;
 function animate(t){
  let dt=min(.062,(t-last)/1000);last=t;
- if(!dialog.open)tick(dt);
+ if(flight){
+  let {start,end,begin,duration}=flight,u=clamp((performance.now()-begin)/duration,0,1);
+  camera=start.map((v,i)=>v+(end[i]-v)*u*u*(3-2*u));dirty=true;
+  if(u===1)finish()
+ }else if(!dialog.open&&!current?.story)tick(dt);
  if(dirty||qs.has('perf')){draw(camera);updateAct();dirty=false;
  if(qs.has('perf')){if(!startTime)startTime=t;if(++count===60){$('perf').hidden=false;$('perf').textContent=[canvas.width,canvas.height,Math.round(59000/(t-startTime))+' fps',...camera.map(a=>a.toFixed(2)),gl.getError()].join(' · ');startTime=count=0}}
  }
@@ -153,13 +198,14 @@ function animate(t){
 }
 function fallback(error){
  ready=false;$('load').hidden=true;$('err').hidden=false;$('err').textContent=qs.has('directory')?'Directory mode':'The 3D view could not open. Reload with hardware acceleration enabled. '+error.message;
- $('intro').textContent='Explore the collection';openDirectory()
+ document.body.classList.add('flat');$('plain').hidden=false;
+ $('arcade').hidden=act.hidden=true;finish();$('intro').textContent='Explore the collection'
 }
 async function main(){
  try{if(qs.has('directory'))throw Error('Directory mode.');await textures();build();setup();
  if(qs.has('view')){let pose=qs.get('view').split(',').map(Number);if(pose.length===4&&pose.every(Number.isFinite)&&free(...pose))camera=pose}
  if(qs.has('review')&&/^[0-5]$/.test(qs.get('review'))){review();return}
- draw(camera);ready=true;$('load').hidden=true;canvas.focus();updateAct();
+ draw(camera);ready=true;$('load').hidden=true;if(current)visit(current);updateAct();
  setTimeout(used,7200);requestAnimationFrame(animate);
  window.onresize=()=>{resize();dirty=true};
  canvas.onwebglcontextlost=e=>{e.preventDefault();fallback(Error('Graphics context lost.'))};canvas.onwebglcontextrestored=()=>location.reload()

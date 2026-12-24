@@ -10,7 +10,7 @@ flat out int M;
 uniform vec3 eye,look,right,up;
 uniform vec2 scale;
 uniform highp int pass;
-vec3 sunProj(vec3 p){return vec3((p.x+.41*p.y)/17.,(p.z-.54*p.y)/34.,.80-p.y*.15);}
+vec3 sunProj(vec3 p){return vec3((p.x+.41*p.y)/17.,(p.z-.54*p.y-9.)/39.,.80-p.y*.15);}
 void main(){
  uv=UV;P=pos;N=normal;C=color.rgb;M=int(color.a+.1);
  if(pass==2){gl_Position=vec4(sunProj(pos),1.);return;}
@@ -37,7 +37,7 @@ float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
 float noise(vec2 q){return texture(noiseTex,q).r-.5;}
 float sunlit(){
- vec3 q=vec3(.5+(P.x+.41*P.y)/34.,.5+(P.z-.54*P.y)/68.,.9-.075*P.y-.00165);
+ vec3 q=vec3(.5+(P.x+.41*P.y)/34.,.5+(P.z-.54*P.y-9.)/78.,.9-.075*P.y-.00165);
  vec2 d=vec2(.00048,.00024);
  return .25*(texture(shadeMap,q+vec3(d,0))+texture(shadeMap,q-vec3(d,0))+texture(shadeMap,q+vec3(d.x,-d.y,0))+texture(shadeMap,q+vec3(-d.x,d.y,0)));
 }
@@ -83,7 +83,7 @@ void main(){
  float edge=pow(1.-inc,3.);
  float gleam=pow(max(0.,r.y+.13),6.)*.44+bar*sky*.21;
  vec2 xy=gl_FragCoord.xy/screen;
- if(abs(abs(P.x)-6.454)<.016&&abs(eye.x)<6.4){
+ if(abs(abs(P.x)-6.454)<.016&&abs(eye.x)<6.4&&P.z<27.&&eye.z<30.){
  vec3 env=P.x<0.?texture(westGlass,xy).rgb:texture(eastGlass,xy).rgb;
  col=vec4(env*vec3(.93,.98,1.),min(.53,.096+.50*edge+.15*sky));return;}
  col=vec4(mix(vec3(.44,.55,.58),vec3(1.),sky),min(.52,.046+edge*.46+gleam));return;}
@@ -112,13 +112,18 @@ void main(){
  float y=P.y;
  float d=ax-6.5;
  float side=mod(P.z,9.)-4.5;
+ if(P.z>27.){
+ vec2 uvw=vec2(ax-6.35,P.z-32.85);
+ d=dot(uvw,vec2(.60519,-.79608));
+ side=dot(uvw,vec2(.79608,.60519));
+ }
  float retail=smoothstep(-.6,.6,d);
  float warm=retail;
  if(P.x>6.&&abs(P.z-13.5)<4.5)warm*=.08;
  float ambient=.338+.205*n.y+.083*n.z-.051*n.x;
  float ao=.65+.35*smoothstep(0.,.46,y);
  if(floorMat){
- ao=1.-.29*exp(-abs(d)*3.)-.47*exp(-abs(27.-abs(P.z))*2.);
+ ao=1.-.29*exp(-abs(d)*3.)-.47*exp(-min(abs(45.-P.z),abs(-27.-P.z))*2.);
  if(d>0.)ao*=1.-.42*exp(-(4.5-abs(side))*2.);
  }
  float wash=exp(-sq((abs(side)-2.36)*1.27));
@@ -131,6 +136,18 @@ void main(){
  vec3 indirect=mix(vec3(1.,1.014,1.047),vec3(1.12,.985,.835),warm)*max(.11,ambient+pool+.085*lane);
  indirect+=vec3(1.,.785,.53)*(spot*.59+soffit*.51+cove*1.45+strip*.85);
  if(!floorMat&&y<4.7)indirect*=.78+.22*smoothstep(0.,.7,4.7-y);
+ if(P.z>27.&&y<5.3){
+ float inside=smoothstep(-.3,.35,d)*(1.-smoothstep(4.2,4.66,abs(side)));
+ float lamps=.28+.72*pow(.5+.5*cos(side*4.1),3.);
+ float back=exp(-sq((d-4.18)*1.6));
+ float toe=exp(-sq((d-1.42)*3.7)-sq((y-.07)*7.));
+ float led=exp(-sq((y-3.58)*4.3)-sq(d*3.));
+ float header=exp(-sq((y-4.12)*2.4)-sq(d*4.));
+ float cones=exp(-sq((y-2.77)*.91))*lamps;
+ indirect=mix(indirect,vec3(1.02,.918,.765)*(.36+.19*n.y+.10*n.z+.12*lamps+.05*cos(d*6.)),inside);
+ indirect+=vec3(1.,.757,.472)*(inside*(back*(.13+cones*1.25)+toe*.95+.20*exp(-sq((d-2.)*1.8)))+led*.57+header*.25);
+ ao*=1.-inside*.31*exp(-abs(4.36-d)*2.45);
+ }
  vec3 lit=base*(indirect*ao+vec3(1.55,1.38,1.15)*direct*nl);
  float metal=M==2||M==14?1.:0.;
  float spec=pow(sat(dot(r,sunlight)),M==3?54.:116.)*direct;
@@ -208,8 +225,8 @@ function drawPart(index,secs){
 let rw,rh,gw,gh,ow,oh;
 function resize(){
  const G=gl;
- rat=min(devicePixelRatio||1,1.65,sqrt(2550000/(innerWidth*innerHeight)));
- canvas.width=Math.round(innerWidth*rat);canvas.height=Math.round(innerHeight*rat);
+ rat=min(devicePixelRatio||1,1.65,sqrt(2550000/(max(1,canvas.clientWidth)*max(1,canvas.clientHeight))));
+ canvas.width=Math.round(max(1,canvas.clientWidth)*rat);canvas.height=Math.round(max(1,canvas.clientHeight)*rat);
  aspect=canvas.width/canvas.height;fy=1/Math.tan(clamp(1.095+(.95-aspect)*.25,1.03,1.32)*.5);
  rw=Math.ceil(canvas.width*.46);rh=Math.ceil(canvas.height*.46);
  ow=Math.ceil(canvas.width*.58);oh=Math.ceil(canvas.height*.58);
@@ -231,19 +248,28 @@ function resize(){
 function basis(a,b){
  return [[sin(a)*cos(b),sin(b),-cos(a)*cos(b)],[cos(a),0,sin(a)],[-sin(a)*sin(b),cos(b),cos(a)*sin(b)]]
 }
+// Keep both café entrances in frame on narrow displays, easing back to
+// the regular lens as the visitor leaves the arrival court.
+function focalLength(z){
+ const normal=1/Math.tan(clamp(1.095+(.95-aspect)*.25,1.03,1.32)*.5);
+ const t=clamp((z-37)/5,0,1);
+ return normal+(min(normal,aspect/1.03)-normal)*t*t*(3-2*t)
+}
 function draw([x,z,a,b]){
+ fy=focalLength(z);
+ gl.useProgram(program);gl.uniform2f(loc.scale,fy/aspect,fy);
  const G=gl,[forward,right,up]=basis(a,b);
  G.uniform3f(loc.eye,x,1.59,z);G.uniform3fv(loc.look,forward);G.uniform3fv(loc.right,right);G.uniform3fv(loc.up,up);
- let shown=sections.filter(s=>{if(!s.id)return true;let p=byId(s.id);let X=p.s*10-x,Z=p.z-z;
+ let shown=sections.filter(s=>{if(!s.id)return true;if(!byId(s.id))return z>19||-cos(a)>-.65;let p=byId(s.id);let X=p.s*10-x,Z=p.z-z;
  return X*sin(a)-Z*cos(a)>-7 && (abs(x)<6.7||abs(p.z-z)<5||x*p.s<0)});
  G.useProgram(depthP);G.uniform1i(depthLoc.pass,0);G.uniform3f(depthLoc.eye,x,1.59,z);G.uniform3fv(depthLoc.look,forward);G.uniform3fv(depthLoc.right,right);G.uniform3fv(depthLoc.up,up);G.uniform2f(depthLoc.scale,fy/aspect,fy);
  G.bindFramebuffer(G.FRAMEBUFFER,aoFbo);G.viewport(0,0,ow,oh);G.clear(G.DEPTH_BUFFER_BIT);drawPart(0,shown);drawPart(2,shown);
  G.useProgram(program);
- if(abs(x)<6.41)glassMaps.forEach(({tex,fb},i)=>{
+ if(abs(x)<6.41&&z<30)glassMaps.forEach(({tex,fb},i)=>{
  let side=i?1:-1;if(side*sin(a)<-.84)return;
  G.activeTexture(G.TEXTURE5+i);G.bindTexture(G.TEXTURE_2D,null);G.bindFramebuffer(G.FRAMEBUFFER,fb);
  G.viewport(0,0,gw,gh);G.uniform1i(loc.pass,3+i);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT);
- let opposite=sections.filter(s=>!s.id||byId(s.id).s!==side);
+ let opposite=sections.filter(s=>!s.id||byId(s.id)?.s!==side);
  drawPart(0,opposite);drawPart(1,opposite);drawPart(2,opposite);
  G.bindTexture(G.TEXTURE_2D,tex)
  });

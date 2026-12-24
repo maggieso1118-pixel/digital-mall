@@ -43,7 +43,7 @@ function tree(x,z,r=1.38){
 }
 function arcade(){
  plane(0,0,0,13.04,54.2,'fd1c6b8');
- plane(0,10.86,0,25,96,'sffffff');
+ plane(0,10.86,9,30,119,'sffffff');
  for(let s of [-1,1]){
  frame(s*hall,0,0,-s*PI/2,()=>{
  box(0,4.86,.14,54,.35,1.24,'d2c0a8');
@@ -70,9 +70,9 @@ function arcade(){
  }
  for(let i=-4;i<=4;i++){
  let a=i*PI/8;
- box(4.15*sin(a),6.42+2.55*cos(a),0,.075,.095,54.3,'e4e1d8')
+ box(4.15*sin(a),6.42+2.55*cos(a),9,.075,.095,72.3,'e4e1d8')
  }
- for(let j=-27;j<=27;j+=2.25){
+ for(let j=-27;j<=45;j+=2.25){
  for(let i=0;i<28;i++){
  let a=i*PI/28,b=(i+1)*PI/28;
  let p=(a,d,z)=>[(4.19-d)*cos(a),6.42+(2.56-d)*sin(a),z];
@@ -80,7 +80,7 @@ function arcade(){
  for(let t of [-w,w])quad(p(a,0,j+t),p(b,0,j+t),p(b,h,j+t),p(a,h,j+t),'f6f1e7',[0,0,Math.sign(t)]);
  quad(p(a,h,j+w),p(b,h,j+w),p(b,h,j-w),p(a,h,j-w),'f3ebdc',[-cos(a),-sin(a),0]);
  }}
- for(let s of [-1,1])frame(0,0,s*27,s>0?PI:0,()=>{
+ for(let s of [-1,1])frame(0,0,s>0?45:-27,s>0?PI:0,()=>{
  panel(0,4,-2.2,20,10,'affffff',[.002,.002,.498,.248]);
  for(let j=-4;j<=4;j++){
  let h=2.56*sqrt(1-sqJS(j*.225));
@@ -104,4 +104,6 @@ function arcade(){
 function build(){
  section(null,()=>{arcade();cafe()});
  for(let p of places.filter(a=>a.s))section(p.id,()=>frame(p.s*hall,0,p.z,-p.s*PI/2,()=>boutique(p)))
+ section('court',forecourt);
+ for(let p of personal)section(p.id,()=>frame(p.x,0,p.z,p.angle,()=>atelier(p)))
 }
